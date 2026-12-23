@@ -57,6 +57,19 @@ export function CheckoutPage() {
   }, [signature]);
 
   if (!cart.length) return <div className="wrap py-16"><Empty title="Nothing to check out"><Link to="/menu" className="btn-primary mt-3">Browse the menu</Link></Empty></div>;
+  if (user === undefined) return <div className="wrap py-16"><Spinner /></div>;
+  if (!user) return (
+    <div className="wrap py-12">
+      <section className="card mx-auto max-w-md space-y-4 p-6 sm:p-8">
+        <p className="eyebrow">Checkout</p>
+        <h1 className="text-3xl">Sign in to place your order</h1>
+        <p className="text-sm text-muted">Your cart will stay here while you sign in or create an account.</p>
+        <Link to="/account?next=/checkout" className="btn-primary w-full">Sign in</Link>
+        <Link to="/account?mode=register&next=/checkout" className="btn-ghost w-full">Create an account</Link>
+        <Link to="/cart" className="block text-center text-sm underline">Back to cart</Link>
+      </section>
+    </div>
+  );
 
   const submit = (e: any) => {
     const f = formData(e);
@@ -76,7 +89,6 @@ export function CheckoutPage() {
   return (
     <div className="wrap py-10">
       <h1 className="text-4xl">Checkout</h1>
-      {!user && <p className="mt-2 text-sm text-muted">Ordering as a guest. <Link to="/account?next=/checkout" className="font-semibold underline">Sign in</Link> to earn reward points.</p>}
       <form onSubmit={submit} className="mt-6 grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
           <section className="card space-y-4 p-5 sm:p-6">

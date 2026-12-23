@@ -90,6 +90,7 @@ export function announce(order: { number: string; status: string }, isNew = fals
 }
 
 export async function placeOrder(input: z.output<typeof orderSchema>, user: User | null) {
+  if (!user) throw new HttpError(401, 'Please sign in to place an order.');
   const online = input.paymentMethod === 'razorpay';
   if (online && !razorpayEnabled()) throw new HttpError(400, 'Online payment is not set up. Choose pay at counter.');
   await expireUnpaid();

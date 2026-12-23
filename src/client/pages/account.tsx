@@ -4,8 +4,8 @@ import { api, Empty, ErrorNote, Field, formData, Link, navigate, priceCart, Spin
 import { time12 } from './home';
 import { ProductCard } from './menu';
 
-export function AuthForm({ title, allowRegister = true, onDone }: { title: string; allowRegister?: boolean; onDone: (user: any) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+export function AuthForm({ title, allowRegister = true, initialMode = 'login', onDone }: { title: string; allowRegister?: boolean; initialMode?: 'login' | 'register'; onDone: (user: any) => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const { busy, error, run, setError } = useAction();
   return (
     <form className="card mx-auto max-w-md space-y-4 p-6 sm:p-8" onSubmit={(e) => { const f = formData(e); run(async () => onDone((await api(`/auth/${mode}`, f)).user)); }}>
@@ -54,7 +54,7 @@ export function AccountPage() {
   if (user === undefined) return <Spinner />;
   if (!user) return (
     <div className="wrap py-12">
-      <AuthForm title="Welcome back" onDone={(u) => { setUser(u); const next = url.searchParams.get('next'); if (next?.startsWith('/') && !next.startsWith('//')) navigate(next); }} />
+      <AuthForm title="Welcome back" initialMode={url.searchParams.get('mode') === 'register' ? 'register' : 'login'} onDone={(u) => { setUser(u); const next = url.searchParams.get('next'); if (next?.startsWith('/') && !next.startsWith('//')) navigate(next); }} />
       {recent.length > 0 && <div className="mx-auto mt-6 max-w-md text-sm"><h2 className="text-lg">Recent orders on this device</h2><ul className="mt-2 space-y-1">{recent.map((o) => <li key={o.number}><Link className="underline" to={`/order/${o.number}?t=${o.token}`}>Track {o.number}</Link></li>)}</ul></div>}
       {favorites.length > 0 && <div className="mt-10"><h2 className="mb-4 text-2xl">Your saved picks</h2><div className="grid gap-4 sm:grid-cols-3">{catalog.products.filter((p: any) => favorites.includes(p.id)).map((p: any) => <ProductCard key={p.id} product={p} />)}</div></div>}
     </div>

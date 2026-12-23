@@ -29,13 +29,17 @@ function HeaderBar({ theme, onTheme, count, onCart }: any) {
             <Link key={to} to={to!} aria-current={url.pathname === to ? 'page' : undefined} className={'hidden rounded-full px-3 py-2 hover:bg-cream sm:block ' + (url.pathname === to ? 'bg-cream' : '')}>{label}</Link>
           ))}
           {catalog.preview && <Link to="/staff" className="hidden rounded-full px-3 py-2 hover:bg-cream sm:block">Team demo</Link>}
-          <button type="button" onClick={onTheme} className="theme-orb" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
-            <svg viewBox="0 0 40 40" aria-hidden="true" className="theme-orb-art">
-              <circle cx="20" cy="20" r="17" fill={theme === 'dark' ? '#292044' : '#f6d69c'} />
-              <path d="M20 3a17 17 0 0 1 0 34c9-8 9-26 0-34Z" fill={theme === 'dark' ? '#9b86da' : '#b66342'} />
-              <path d="M14 10c-7 4-8 12-2 17 2 2 5 3 8 2-8-2-11-12-6-19Z" fill={theme === 'dark' ? '#f7e5af' : '#fff7d9'} />
-              <path d="m27 9 1.2 3.6 3.8 1.3-3.8 1.2L27 19l-1.2-3.9-3.8-1.2 3.8-1.3Z" fill="#fff2ce" />
-              <circle cx="30" cy="23" r="1.4" fill="#fff2ce" />
+          <button type="button" onClick={onTheme} className={'hanging-bulb ' + (theme === 'dark' ? 'bulb-down' : '')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} aria-pressed={theme === 'dark'} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+            <svg viewBox="0 0 48 64" aria-hidden="true" className="bulb-art">
+              <line className="bulb-wire" x1="24" y1="0" x2="24" y2="15" stroke="currentColor" strokeWidth="2" />
+              <g className="bulb-drop">
+                <path d="M19 15h10v5H19z" fill="#856447" />
+                <path d="M19 19h10v4H19z" fill="#aa8053" />
+                <path className="bulb-glass" d="M24 22c-7 0-12 5-12 11 0 5 3 8 6 11 2 2 2 4 2 5h8c0-2 0-3 2-5 4-4 6-7 6-11 0-6-5-11-12-11Z" />
+                <path d="m19 33 4 7 2-7 4 1-4 8v6" fill="none" stroke="#a36932" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 31c1-3 3-5 6-6" stroke="#fff4d5" strokeWidth="2" strokeLinecap="round" fill="none" />
+                <path d="M21 50h6" stroke="#856447" strokeWidth="2" strokeLinecap="round" />
+              </g>
             </svg>
           </button>
           <button type="button" onClick={onCart} className="btn-dark btn-sm" aria-label={`Cart, ${count} items`}>Cart <span className="grid min-w-5 place-items-center rounded-full bg-bg px-1 text-ink">{count}</span></button>
