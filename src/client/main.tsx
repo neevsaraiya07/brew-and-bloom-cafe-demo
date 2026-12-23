@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { api, Empty, ErrorNote, Link, navigate, priceCart, Spinner, Store, useEvents, useLoad, usePath, useStore, useStored, type CartLine } from './lib';
+import { AccountPage, AuthForm, ReservePage } from './pages/account';
+import { CartDrawer, CartPage } from './pages/cart';
+import { HomePage } from './pages/home';
+import { KitchenPage } from './pages/kitchen';
+import { OwnerPage } from './pages/owner';
+import { MenuPage, ProductModal } from './pages/menu';
+import { CheckoutPage, TrackPage } from './pages/order';
+import { TeamPreview } from './pages/team-preview';
+
+function Header({ count, onCart, fallback }: { count: number; onCart: () => void; fallback: string }) {
+  const [choice, setChoice] = useStored<string | null>('bb-theme-choice', null);
+  const theme = choice ?? fallback;
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  return <HeaderBar theme={theme} onTheme={() => setChoice(theme === 'dark' ? 'light' : 'dark')} count={count} onCart={onCart} />;
+}
+
+function HeaderBar({ theme, onTheme, count, onCart }: any) {
+  const url = usePath();
+  const { catalog } = useStore();
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+      <div className="wrap flex h-16 items-center gap-2 sm:gap-6">
+        <Brand />
+        <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-sm font-medium sm:gap-2">
+          {[['/menu', 'Menu'], ['/reserve', 'Reserve'], ['/account', 'Account']].map(([to, label]) => (
+            <Link key={to} to={to!} aria-current={url.pathname === to ? 'page' : undefined} className={'hidden rounded-full px-3 py-2 hover:bg-cream sm:block ' + (url.pathname === to ? 'bg-cream' : '')}>{label}</Link>
+          ))}
+          {catalog.preview && <Link to="/staff" className="hidden rounded-full px-3 py-2 hover:bg-cream sm:block">Team demo</Link>}
+          <button type="button" onClick={onTheme} className="theme-orb" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+            <svg viewBox="0 0 40 40" aria-hidden="true" className="theme-orb-art">
+              <circle cx="20" cy="20" r="17" fill={theme === 'dark' ? '#292044' : '#f6d69c'} />
+              <path d="M20 3a17 17 0 0 1 0 34c9-8 9-26 0-34Z" fill={theme === 'dark' ? '#9b86da' : '#b66342'} />
+              <path d="M14 10c-7 4-8 12-2 17 2 2 5 3 8 2-8-2-11-12-6-19Z" fill={theme === 'dark' ? '#f7e5af' : '#fff7d9'} />
+              <path d="m27 9 1.2 3.6 3.8 1.3-3.8 1.2L27 19l-1.2-3.9-3.8-1.2 3.8-1.3Z" fill="#fff2ce" />
+              <circle cx="30" cy="23" r="1.4" fill="#fff2ce" />
+            </svg>
+          </button>
+          <button type="button" onClick={onCart} className="btn-dark btn-sm" aria-label={`Cart, ${count} items`}>Cart <span className="grid min-w-5 place-items-center rounded-full bg-bg px-1 text-ink">{count}</span></button>
+        </nav>
+      </div>
+      <nav aria-label="Mobile" className="flex justify-around border-t border-line text-sm font-medium sm:hidden">
+        {[['/', 'Home'], ['/menu', 'Menu'], ['/reserve', 'Reserve'], ['/account', 'Account']].map(([to, label]) => <Link key={to} to={to!} className={'px-3 py-2.5 ' + (url.pathname === to ? 'text-accent-ink font-semibold' : '')}>{label}</Link>)}
+      </nav>
+    </header>
+  );
+}
+
+function Brand() {
+  return <Store.Consumer>{({ catalog }: any) => (
+    <Link to="/" className="flex min-w-0 items-center gap-2.5">
+      {catalog.settings.logoUrl ? <img src={catalog.settings.logoUrl} alt="" className="size-9 rounded-full object-cover" /> :
+        <svg viewBox="0 0 32 32" className="size-9 shrink-0" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="var(--accent)" /><path d="M16 6c7 5 7 15 0 20-7-5-7-15 0-20z" fill="#faf6ee" /><path d="M16 11v15" stroke="var(--accent)" strokeWidth="1.5" /></svg>}
+      <span className="truncate font-display text-lg font-semibold">{catalog.settings.name}</span>
+    </Link>
+  )}</Store.Consumer>;
+}
+
+function Footer({ settings, preview }: { settings: any; preview?: boolean }) {
+  return (
+    <footer className="mt-24 border-t border-line bg-cream">
+      <div className="wrap grid gap-8 py-12 text-sm sm:grid-cols-3">
+        <div><p className="font-display text-xl">{settings.name}</p><p className="mt-2 text-muted">{settings.tagline}.</p></div>
+        <nav aria-label="Footer" className="flex flex-col items-start gap-2"><Link to="/menu">Menu</Link><Link to="/reserve">Reserve a table</Link><Link to="/account">Your account</Link><Link to="/staff">{preview ? 'Team dashboards' : 'Staff sign in'}</Link><a href="/photo-credits.html">Photo credits</a></nav>
+        <div className="flex flex-col items-start gap-2">
+          {[['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X']].filter(([k]) => settings[k!]).map(([k, l]) => <a key={k} href={settings[k!]} target="_blank" rel="noreferrer">{l} ↗</a>)}
+          <p className="text-muted">{settings.phone}</p>
+        </div>
+      </div>
+      <p className="wrap border-t border-line py-5 text-xs text-muted">© {new Date().getFullYear()} {settings.name}</p>
+    </footer>
+  );
+}
+
+function App() {
+  const url = usePath();
+  const catalog = useLoad<any>('/catalog');
+  const me = useLoad<any>('/me');
+  const [cart, setCart] = useStored<CartLine[]>('bb-cart', []);
+  const [favorites, setFavorites] = useStored<number[]>('bb-favorites', []);
+  const [user, setUser] = useState<any>(undefined);
+  const [toast, setToast] = useState('');
+  const [product, setProduct] = useState<number | null>(null);
+  const [drawer, setDrawer] = useState(false);
+
+  useEffect(() => { if (me.data) setUser(me.data.user); else if (me.error) setUser(null); }, [me.data, me.error]);
+  // Account favourites win once signed in; guest picks are merged on sign-in.
+  useEffect(() => {
+    if (!user) return;
+    api('/me/favorites', { merge: favorites }).then((r) => setFavorites(r.ids)).catch(() => {});
+  }, [user?.id]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 3000); return () => clearTimeout(t); }, [toast]);
+  const staffArea = /^\/(staff|kitchen|owner)/.test(url.pathname);
+  useEffect(() => {
+    if (!catalog.data?.preview || staffArea) return;
+    const timer = setInterval(catalog.reload, 10000);
+    return () => clearInterval(timer);
+  }, [Boolean(catalog.data?.preview), staffArea]);
+  useEvents(catalog.data && !staffArea ? '/api/events/menu' : null, (e) => { if (e.type !== 'open') catalog.reload(); });
+
+  const settings = catalog.data?.settings;
+  useEffect(() => {
+    if (!settings) return;
+    const root = document.documentElement;
+    root.style.setProperty('--accent', settings.accent);
+    root.style.setProperty('--highlight', settings.highlight);
+    document.title = settings.name;
+  }, [settings]);
+
+  const addToCart = useCallback((productId: number, optionIds: number[], qty = 1) => {
+    const key = `${productId}:${[...optionIds].sort((a, b) => a - b).join(',')}`;
+    setCart((c) => c.some((l) => l.key === key) ? c.map((l) => l.key === key ? { ...l, qty: Math.min(20, l.qty + qty) } : l) : [...c, { key, productId, optionIds, qty }]);
+    setToast('Added to your cart');
+  }, [setCart]);
+
+  if (!catalog.data) return <div className="wrap py-20">{catalog.error ? <ErrorNote retry={catalog.reload}>{catalog.error}</ErrorNote> : <Spinner />}</div>;
+
+  const toggleFavorite = (id: number) => {
+    const on = !favorites.includes(id);
+    setFavorites((f) => on ? [...f, id] : f.filter((x) => x !== id));
+    setToast(on ? 'Saved to favourites' : 'Removed from favourites');
+    if (user) api('/me/favorites', { id, on }).catch((e) => setToast(e.message));
+  };
+  const store = {
+    catalog: catalog.data, user, setUser, cart, setCart, favorites, addToCart, toggleFavorite,
+    refresh: catalog.reload, toast: setToast, openProduct: setProduct, openCart: () => setDrawer(true),
+  };
+  const path = url.pathname;
+  const page = path === '/' ? <HomePage /> : path === '/menu' ? <MenuPage /> : path === '/cart' ? <CartPage />
+    : path === '/checkout' ? <CheckoutPage /> : path === '/account' ? <AccountPage /> : path === '/reserve' ? <ReservePage />
+    : path.startsWith('/order/') ? <TrackPage key={path} number={decodeURIComponent(path.slice(7))} />
+    : <div className="wrap py-16"><Empty title="Page not found"><Link to="/" className="btn-primary mt-3">Back home</Link></Empty></div>;
+
+  const toaster = (
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center">
+      {toast && <span className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-bg shadow-xl">{toast}</span>}
+    </div>
+  );
+  if (staffArea) return <Store.Provider value={store}><StaffArea path={path} />{toaster}</Store.Provider>;
+
+  return (
+    <Store.Provider value={store}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
+      <Header count={priceCart(catalog.data, cart).count} onCart={() => setDrawer(true)} fallback={catalog.data.settings.defaultTheme} />
+      <main id="main">{page}</main>
+      <Footer settings={catalog.data.settings} preview={catalog.data.preview} />
+      {product !== null && <ProductModal id={product} onClose={() => setProduct(null)} />}
+      {drawer && <CartDrawer onClose={() => setDrawer(false)} />}
+      {toaster}
+    </Store.Provider>
+  );
+}
+
+/** Team screens. The server enforces roles; this only decides what to show. */
+function StaffArea({ path }: { path: string }) {
+  const { user, setUser, catalog } = useStore();
+  if (catalog.preview) {
+    if (path.startsWith('/owner')) return <TeamPreview owner />;
+    if (path.startsWith('/kitchen')) return <TeamPreview />;
+    return <main className="wrap max-w-2xl py-12">
+      <p className="eyebrow">Local café workspace</p><h1 className="mt-2 text-4xl">Team dashboards</h1>
+      <p className="mt-3 text-sm text-muted">Choose a demo workspace to explore the café workflow.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <Link to="/kitchen" className="card p-6"><h2 className="text-xl">Chef / staff</h2><p className="mt-2 text-sm text-muted">Manage incoming orders and preparation.</p></Link>
+        <Link to="/owner" className="card p-6"><h2 className="text-xl">Owner</h2><p className="mt-2 text-sm text-muted">Review sales, bookings and menu availability.</p></Link>
+      </div>
+      <Link to="/" className="btn-ghost mt-6">Back to customer site</Link>
+    </main>;
+  }
+  if (user === undefined) return <Spinner />;
+  if (!user || user.role === 'customer') return (
+    <div className="wrap py-16">
+      {user && <p className="mb-4 text-center text-sm text-highlight-ink">That account has no team access. Sign in with a team account.</p>}
+      <AuthForm title="Team sign in" allowRegister={false} onDone={(u) => { setUser(u); if (path === '/staff') navigate(u.role === 'owner' ? '/owner' : u.role === 'staff' ? '/kitchen' : '/staff'); }} />
+      <p className="mt-6 text-center text-sm"><Link to="/" className="underline">Back to the café site</Link></p>
+    </div>
+  );
+  if (path.startsWith('/owner')) return user.role === 'owner' ? <OwnerPage />
+    : <div className="wrap py-16"><Empty title="Owners only"><Link to="/kitchen" className="btn-primary mt-3">Go to the kitchen screen</Link></Empty></div>;
+  return <KitchenPage />;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

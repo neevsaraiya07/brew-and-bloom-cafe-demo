@@ -1,0 +1,155 @@
+{
+  "cortado": {
+    "title": "File:Latte art.jpg",
+    "author": "Mortefot from Flickr",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Latte_art.jpg",
+    "changes": "Resized and converted to WebP; displayed with responsive cropping."
+  },
+  "flatwhite": {
+    "title": "File:Flatwhite.jpg",
+    "author": "Finbar Concaig",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Flatwhite.jpg",
+    "changes": "Resized and converted to WebP; displayed with responsive cropping."
+  },
+  "espresso": {
+    "source": "https://unsplash.com/photos/a-cup-of-espresso-on-a-saucer-g6vTf_msNUA",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "black": {
+    "source": "https://unsplash.com/photos/a-small-cup-of-black-coffee-on-a-saucer-7jhmhJUedQw",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "latte": {
+    "source": "https://unsplash.com/photos/white-ceramic-cup-with-latte-cafe-art-on-desk-JpQGEArmG0I",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "coldbrew": {
+    "source": "https://unsplash.com/photos/iced-coffee-with-cream-and-caramel-on-a-wooden-coaster-EdDf35V696k",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP",
+    "note": "Iced caramel coffee; cold-brew preparation is not verified."
+  },
+  "cappuccino": {
+    "source": "https://unsplash.com/photos/a-cappuccino-with-cinnamon-sticks-on-a-table-GjkfiSB9vlI",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "matcha": {
+    "source": "https://unsplash.com/photos/matcha-latte-in-glass-W4k6kSimSxY",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "strawmatcha": {
+    "source": "https://unsplash.com/photos/layered-drink-sits-beside-fruits-6D1JmcDOY44",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "hibiscus": {
+    "source": "https://unsplash.com/photos/glass-mug-with-red-beverage-cinnamon-sticks-and-dried-fruit-oVACw86wCB0",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP",
+    "note": "Representative red beverage; hibiscus is not verified."
+  },
+  "yuzu": {
+    "source": "https://unsplash.com/photos/clear-drinking-glass-with-green-lemon-f_L3eG9hb0c",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP",
+    "note": "Representative citrus drink; yuzu is not verified."
+  },
+  "cheesecake": {
+    "source": "https://unsplash.com/photos/basque-burnt-cheesecake-slice-WuwXAGMfe6w",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "tiramisu": {
+    "source": "https://unsplash.com/photos/a-delicious-tiramisu-dessert-in-a-glass-dish-v5m_Dm7BQ_c",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "croissant": {
+    "source": "https://unsplash.com/photos/a-croissant-on-a-plate-with-butter-and-a-knife-fc8y5qpBKWQ",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "bun": {
+    "source": "https://unsplash.com/photos/cardamom-bun-on-ceramic-plate-7XnDc0L9MFA",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP",
+    "note": "Cardamom bun; the exact knot shape is not verified."
+  },
+  "cookie": {
+    "source": "https://unsplash.com/photos/chocolate-chip-cookies-with-sea-salt-on-cooling-rack-C57Rf-Rpenk",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "avotoast": {
+    "source": "https://unsplash.com/photos/avocado-toast-and-coffee-make-a-delicious-breakfast-Re7y5MW-XwY",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "sandwich": {
+    "source": "https://unsplash.com/photos/a-delicious-toasted-sandwich-is-cut-in-half-s0DsQI1JOVM",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP",
+    "note": "Representative toasted sandwich; paneer and pesto are not verified."
+  },
+  "bowl": {
+    "source": "https://unsplash.com/photos/a-bowl-of-yogurt-with-blackberries-and-granola-qj_zfYm-sdI",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "hero": {
+    "source": "https://unsplash.com/photos/a-bright-cafe-interior-with-sunny-trees-outside-kJYd61ldOso",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "window": {
+    "source": "https://unsplash.com/photos/empty-bar-stools-by-sunlit-windows-in-a-cafe-flYDQfYfwyg",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "counter": {
+    "source": "https://unsplash.com/photos/cozy-bar-interior-with-wooden-counter-and-stools-du2HgYdTxK8",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "table": {
+    "source": "https://unsplash.com/photos/cozy-cafe-interior-with-wooden-tables-and-chairs-uhoZLmrtpzQ",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  },
+  "shelf": {
+    "source": "https://unsplash.com/photos/pastries-in-glass-display-cafe-fH2DECL-rOQ",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "changes": "Resized and converted to WebP"
+  }
+}

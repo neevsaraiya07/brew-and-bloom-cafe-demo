@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: brew-and-bloom-live-demo
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci && npm run build
+    startCommand: node seed-presentation.mjs && node dist/index.js
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: brew-and-bloom-demo-db
+          property: connectionString
+      - key: RESERVATION_NOTIFY_EMAIL
+        value: saraiyaneev@gmail.com
+databases:
+  - name: brew-and-bloom-demo-db
+    plan: free
+    region: singapore
+    databaseName: brewbloom
+    user: brewbloom
