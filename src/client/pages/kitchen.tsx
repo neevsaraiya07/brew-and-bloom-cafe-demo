@@ -60,12 +60,17 @@ export function KitchenPage() {
   const [type, setType] = useState('all');
   const [sound, setSound] = useStored('bb-sound', false);
   const [now, setNow] = useState(Date.now());
+  const [newOrders, setNewOrders] = useState<string[]>([]);
   const orders = useLoad<any>('/staff/orders');
   const menu = useLoad<any>(tab === 'menu' ? '/staff/products' : null);
   const action = useAction();
   const soundOn = useRef(sound); soundOn.current = sound;
   const live = useEvents('/api/events/staff', (e) => {
-    if (e.type === 'order:new') { toast(`New order ${e.number}`); if (soundOn.current) chime(); }
+    if (e.type === 'order:new') {
+      toast(`New order ${e.number}`);
+      setNewOrders((list) => list.includes(e.number) ? list : [...list, e.number]);
+      if (soundOn.current) chime();
+    }
     orders.reload();
     if (e.type === 'menu') menu.reload();
   });
@@ -96,6 +101,10 @@ export function KitchenPage() {
         </div>
       </header>
       <main id="main" className="p-4">
+        {newOrders.length > 0 && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-white">
+          <span className="font-semibold">New orders received · {newOrders.join(', ')}</span>
+          <button type="button" className="rounded-full border border-white/60 px-4 py-2 text-sm" onClick={() => { setTab('active'); setNewOrders([]); }}>View active orders</button>
+        </div>}
         <ErrorNote>{action.error || orders.error}</ErrorNote>
         {!data ? !orders.error && <Spinner /> : tab === 'active' ? (
           <div className="grid items-start gap-4 md:grid-cols-3">

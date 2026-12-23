@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import QRCode from 'qrcode';
 import { rupees } from '../../shared/pricing';
-import { api, Empty, ErrorNote, Field, Link, Modal, Spinner, todayIST, useAction, useLoad, usePath, useStore, when } from '../lib';
+import { api, Empty, ErrorNote, Field, Link, Modal, Spinner, todayIST, useAction, useEvents, useLoad, usePath, useStore, when } from '../lib';
 
 // ---------- small shared pieces ----------
 const nav = [['overview', 'Overview'], ['orders', 'Orders'], ['menu', 'Menu'], ['inventory', 'Inventory'], ['tables', 'Tables'], ['staff', 'Staff'], ['feedback', 'Feedback'], ['coupons', 'Coupons'], ['settings', 'Settings']];
@@ -130,6 +131,7 @@ function DateRange({ from, to, onChange }: { from: string; to: string; onChange:
 function Overview() {
   const [r, setR] = useState({ from: todayIST(-29), to: todayIST() });
   const load = useLoad<any>(`/owner/overview?from=${r.from}&to=${r.to}`);
+  const live = useEvents('/api/events/staff', () => load.reload());
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><DateRange {...r} onChange={setR} />
@@ -142,10 +144,11 @@ function Overview() {
             ))}
           </div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[['Revenue in range', rupees(d.period.revenue)], ['Completed orders', d.period.orders], ['Average order value', rupees(d.period.average)], ['Open right now', d.open]].map(([l, v]: any) => (
+            {[['Revenue in range', rupees(d.period.revenue)], ['Completed orders', d.period.orders], ['Average order value', rupees(d.period.average)], ['Open right now', d.open], ['Pending payments', d.pendingPayments ?? 0], ['Low stock items', d.lowStock.length]].map(([l, v]: any) => (
               <div key={l} className="rounded-2xl bg-cream p-4"><p className="label">{l}</p><p className="text-2xl font-semibold">{v}</p></div>
             ))}
           </div>
+          <p className="text-xs text-muted" role="status">{live ? '● Dashboard updating live' : 'Reconnecting to live updates…'}</p>
           <p className="text-xs text-muted">Revenue includes GST ({rupees(d.period.tax)} in this range), after {rupees(d.period.discounts)} of discounts. Completed orders only.</p>
           <div className="grid gap-4 xl:grid-cols-2">
             <Panel title="Revenue trend"><Bars label="Daily revenue" format={rupees} data={d.daily.map((x: any) => ({ day: x.day, value: x.revenue }))} /></Panel>
@@ -339,26 +342,69 @@ function Inventory() {
   );
 }
 
+function TableQr({ table, close }: { table: any; close: () => void }) {
+  const [image, setImage] = useState('');
+  const [error, setError] = useState('');
+  const url = new URL('/menu', location.origin);
+  url.searchParams.set('table', String(table.id));
+  const link = url.toString();
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(link, { width: 480, margin: 3, color: { dark: '#33231a', light: '#fffaf2' } })
+      .then((src) => { if (active) setImage(src); }).catch(() => { if (active) setError('Could not generate this QR code.'); });
+    return () => { active = false; };
+  }, [link]);
+  return <Modal label={`QR code for ${table.label}`} onClose={close} className="modal !w-[min(24rem,calc(100vw-1.5rem))]">
+    <div className="space-y-4 p-6 text-center">
+      <p className="eyebrow">Table ordering</p><h2 className="text-2xl">{table.label}</h2>
+      <p className="text-sm text-muted">Customers scan this code to open the menu with this table selected at checkout.</p>
+      <ErrorNote>{error}</ErrorNote>
+      {image && <><img src={image} alt={`QR code for ${table.label}`} className="mx-auto w-56 rounded-2xl" />
+        <a href={image} download={`table-${table.id}-qr.png`} className="btn-primary">Download PNG</a></>}
+      <p><a href={link} className="text-sm underline">Open table menu</a></p>
+      <button type="button" className="btn-ghost" onClick={close}>Close</button>
+    </div>
+  </Modal>;
+}
+
 function Tables() {
   const [r, setR] = useState({ from: todayIST(), to: todayIST(14) });
+  const [day, setDay] = useState('');
   const load = useLoad<any>(`/owner/tables?from=${r.from}&to=${r.to}`);
+  useEvents('/api/events/staff', () => load.reload());
   const action = useAction();
+  const [qrTable, setQrTable] = useState<any>(null);
   const editor = useEditor([{ name: 'label', label: 'Table label' }, { name: 'seats', label: 'Seats', type: 'number' }, { name: 'active', label: 'In service', type: 'check' }], load.reload);
   const moves: Record<string, [string, string][]> = { booked: [['seated', 'Seat'], ['no-show', 'No-show'], ['cancelled', 'Cancel']], seated: [['completed', 'Finish']] };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2"><Field label="Bookings from"><input type="date" className="field" value={r.from} max={r.to} onChange={(e) => e.target.value && setR({ ...r, from: e.target.value })} /></Field><Field label="To"><input type="date" className="field" value={r.to} min={r.from} onChange={(e) => e.target.value && setR({ ...r, to: e.target.value })} /></Field></div>
+      <div className="flex flex-wrap gap-2"><Field label="Bookings from"><input type="date" className="field" value={r.from} max={r.to} onChange={(e) => { if (e.target.value) { setDay(''); setR({ ...r, from: e.target.value }); } }} /></Field><Field label="To"><input type="date" className="field" value={r.to} min={r.from} onChange={(e) => { if (e.target.value) { setDay(''); setR({ ...r, to: e.target.value }); } }} /></Field></div>
       <ErrorNote>{action.error}</ErrorNote>
       <Loaded load={load}>{(d) => (
         <>
-          <Panel title="Reservations"><Table head={['When', 'Guest', 'Party', 'Table', 'Status', '']} empty="No bookings in these dates." rows={d.reservations.map((v: any) => [
+          <Panel title="Reservations">
+            <div className="mb-4 flex gap-2 overflow-x-auto pb-2" aria-label="Reservation calendar">
+              <button type="button" className={'chip ' + (!day ? 'chip-on' : '')} onClick={() => setDay('')}>All dates</button>
+              {Array.from({ length: 7 }, (_, i) => {
+                const date = new Date(r.from + 'T00:00:00Z'); date.setUTCDate(date.getUTCDate() + i);
+                const key = date.toISOString().slice(0, 10);
+                if (key > r.to) return null;
+                const n = d.reservations.filter((v: any) => new Date(Date.parse(v.startsAt) + 19800000).toISOString().slice(0, 10) === key && ['booked', 'seated'].includes(v.status)).length;
+                return <button type="button" key={key} aria-pressed={day === key} className={'chip ' + (day === key ? 'chip-on' : '')} onClick={() => setDay(key)}>{key.slice(5)} · {n}</button>;
+              })}
+            </div>
+            <Table head={['When', 'Guest', 'Party', 'Table', 'Status', '']} empty="No bookings in these dates." rows={d.reservations.filter((v: any) => !day || new Date(Date.parse(v.startsAt) + 19800000).toISOString().slice(0, 10) === day).map((v: any) => [
             when(v.startsAt), <>{v.name}<span className="block text-xs text-muted">{v.phone}{v.notes ? ` · ${v.notes}` : ''}</span></>, v.guests, v.table, <span className="badge">{v.status}</span>,
             <div className="flex gap-2">{(moves[v.status] ?? []).map(([to, l]) => <Small key={to} disabled={action.busy} onClick={() => (to !== 'cancelled' || confirm(`Cancel ${v.name}'s booking?`)) && action.run(async () => { await api(`/owner/reservations/${v.id}`, { status: to }); load.reload(); })}>{l}</Small>)}</div>,
           ])} /></Panel>
           <Panel title="Tables" action={<Small onClick={() => editor.open({ title: 'New table', initial: { active: true, seats: 2 }, path: '/owner/tables', extra: { id: null } })}>+ New table</Small>}>
-            <Table head={['Table', 'Seats', 'Status', '']} rows={d.tables.map((t: any) => [t.label, t.seats, t.active ? 'In service' : 'Out of service', <Small onClick={() => editor.open({ title: `Edit ${t.label}`, initial: t, path: '/owner/tables', extra: { id: t.id } })}>Edit<span className="sr-only"> {t.label}</span></Small>])} />
+            <Table head={['Table', 'Seats', 'Status', '']} rows={d.tables.map((t: any) => [t.label, t.seats, t.active ? 'In service' : 'Out of service', <div className="flex gap-2">
+              <Small onClick={() => editor.open({ title: `Edit ${t.label}`, initial: t, path: '/owner/tables', extra: { id: t.id } })}>Edit<span className="sr-only"> {t.label}</span></Small>
+              {t.active && <Small onClick={() => setQrTable(t)}>QR code<span className="sr-only"> for {t.label}</span></Small>}
+            </div>])} />
           </Panel>
           {editor.form}
+          {qrTable && <TableQr table={qrTable} close={() => setQrTable(null)} />}
         </>
       )}</Loaded>
     </div>

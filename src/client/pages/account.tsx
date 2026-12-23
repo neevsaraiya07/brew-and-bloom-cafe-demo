@@ -87,6 +87,10 @@ function Dashboard() {
           <button type="button" className="btn-ghost btn-sm" onClick={async () => { await api('/auth/logout', {}); localStorage.removeItem('bb-favorites'); location.assign('/'); }}>Sign out</button>
         </div>
       </div>
+      {data && loyalty.enabled && <Link to="/account?tab=rewards" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-4">
+        <span><span className="eyebrow block">Bloom rewards</span><span className="font-semibold">{data.points} points</span></span>
+        <span className="text-sm text-muted">{data.points >= loyalty.redeemPoints ? 'Reward available at checkout' : `${loyalty.redeemPoints - data.points} points to your next reward`} →</span>
+      </Link>}
       <nav className="mt-6 flex gap-2 overflow-x-auto" aria-label="Account sections">
         {[['orders', 'Orders'], ['favorites', 'Favourites'], ['rewards', 'Rewards'], ['reservations', 'Reservations'], ['profile', 'Profile']].map(([v, l]) => <Link key={v} to={`/account?tab=${v}`} aria-current={tab === v ? 'page' : undefined} className={'chip ' + (tab === v ? 'chip-on' : '')}>{l}</Link>)}
       </nav>

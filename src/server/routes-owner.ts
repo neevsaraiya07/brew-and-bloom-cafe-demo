@@ -52,6 +52,7 @@ owner('GET', '/overview', async (ctx) => {
     bestsellers: await bestsellers(from, to),
     lowStock: (await db.query('SELECT name, unit, stock, low_at AS "lowAt" FROM ingredients WHERE stock <= low_at ORDER BY name')).rows,
     open: (await db.query("SELECT COUNT(*)::int AS n FROM orders WHERE status IN ('NEW','ACCEPTED','PREPARING','READY')")).rows[0].n,
+    pendingPayments: (await db.query("SELECT COUNT(*)::int AS n FROM orders WHERE status = 'PENDING_PAYMENT'")).rows[0].n,
   };
 });
 

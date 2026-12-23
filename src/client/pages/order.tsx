@@ -21,7 +21,11 @@ export async function payOnline(payment: any, number: string, t: string, name: s
 
 export function CheckoutPage() {
   const { catalog, cart, setCart, user } = useStore();
-  const [type, setType] = useState('takeaway');
+  const [scannedTable] = useState(() => {
+    try { return Number(sessionStorage.getItem('bb-dine-table')) || 0; } catch { return 0; }
+  });
+  const validTable = catalog.tables.some((t: any) => t.id === scannedTable) ? scannedTable : 0;
+  const [type, setType] = useState(validTable ? 'dine-in' : 'takeaway');
   const [method, setMethod] = useState('counter');
   const [codeInput, setCodeInput] = useState('');
   const [couponCode, setCoupon] = useState('');
@@ -80,6 +84,7 @@ export function CheckoutPage() {
       });
       setRecent((o) => [{ number: r.number, token: r.token }, ...o.filter((x) => x.number !== r.number)].slice(0, 10));
       setCart(() => []);
+      try { sessionStorage.removeItem('bb-dine-table'); } catch { /* storage unavailable */ }
       // The order exists from here on; a failed payment is retried from the tracking page.
       if (r.payment) await payOnline(r.payment, r.number, r.token, catalog.settings.name).catch((err) => alert(err.message));
       navigate(`/order/${r.number}?t=${r.token}`);
@@ -100,7 +105,7 @@ export function CheckoutPage() {
             <fieldset><legend className="label">How would you like it?</legend>
               <div className="flex gap-2">{[['takeaway', 'Takeaway'], ['dine-in', 'Dine-in']].map(([v, l]) => <label key={v} className={'chip cursor-pointer ' + (type === v ? 'chip-on' : '')}><input type="radio" className="sr-only" name="type" checked={type === v} onChange={() => setType(v!)} />{l}</label>)}</div>
             </fieldset>
-            {type === 'dine-in' && <Field label="Table (optional)"><select name="tableId" className="field"><option value="">I will choose when I arrive</option>{catalog.tables.map((t: any) => <option key={t.id} value={t.id}>{t.label} · seats {t.seats}</option>)}</select></Field>}
+            {type === 'dine-in' && <Field label="Table (optional)"><select name="tableId" className="field" defaultValue={validTable || ''}><option value="">I will choose when I arrive</option>{catalog.tables.map((t: any) => <option key={t.id} value={t.id}>{t.label} · seats {t.seats}</option>)}</select></Field>}
             <Field label="Allergies (shown prominently to the kitchen)"><input className="field" name="allergyNote" maxLength={300} placeholder="e.g. severe peanut allergy" /></Field>
             <Field label="Other notes"><textarea className="field" name="notes" rows={2} maxLength={300} /></Field>
           </section>
@@ -154,6 +159,47 @@ export function CheckoutPage() {
 
 const steps = [['NEW', 'Order received'], ['ACCEPTED', 'Accepted'], ['PREPARING', 'Being made'], ['READY', 'Ready'], ['COMPLETED', 'Enjoy!']];
 
+function Receipt({ order: o, cafe }: { order: any; cafe: string }) {
+  const [error, setError] = useState('');
+  const lines = [
+    cafe, 'PAYMENT RECEIPT', `Order ${o.number}`, when(o.placedAt), '',
+    ...o.items.map((i: any) => `${i.qty} x ${i.name}   ${rupees(i.qty * i.unit)}`),
+    '', `Subtotal: ${rupees(o.subtotal)}`,
+    `Discounts: ${rupees(o.discount + o.rewardDiscount)}`, `GST: ${rupees(o.tax)}`,
+    `Total: ${rupees(o.total)}`, `Payment: ${o.paymentStatus}`,
+  ];
+  const download = async () => {
+    try {
+      const { jsPDF } = await import('jspdf');
+      const pdf = new jsPDF();
+      pdf.setTextColor(51, 35, 26);
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(20); pdf.text(cafe, 18, 24);
+      pdf.setFontSize(11); pdf.setFont('helvetica', 'normal');
+      pdf.setDrawColor(170, 135, 95); pdf.line(18, 30, 192, 30);
+      let y = 40;
+      for (const line of lines.slice(1)) {
+        const wrapped = pdf.splitTextToSize(line.replaceAll('₹', 'INR ').replaceAll('\u00a0', ' '), 174) as string[];
+        for (const part of wrapped) {
+          if (y > 275) { pdf.addPage(); y = 20; }
+          pdf.text(part || ' ', 18, y); y += 6;
+        }
+      }
+      pdf.save(`receipt-${o.number}.pdf`); setError('');
+    } catch { setError('PDF download failed. You can still print or save as PDF.'); }
+  };
+  return <>
+    <div className="mt-4 flex flex-wrap gap-2">
+      <button type="button" className="btn-ghost" onClick={download}>Download receipt PDF</button>
+      <button type="button" className="btn-ghost" onClick={() => window.print()}>Print / Save PDF</button>
+    </div>
+    <ErrorNote>{error}</ErrorNote>
+    <section className="receipt-print" aria-label="Printable receipt">
+      <h1>{cafe}</h1><h2>Payment receipt</h2>
+      {lines.slice(2).map((line, i) => <p key={i}>{line || '\u00a0'}</p>)}
+    </section>
+  </>;
+}
+
 export function TrackPage({ number }: { number: string }) {
   const url = usePath();
   const t = url.searchParams.get('t') ?? '';
@@ -182,7 +228,7 @@ export function TrackPage({ number }: { number: string }) {
             <ol className="grid gap-3 sm:grid-cols-5">
               {steps.map(([s, label], i) => (
                 <li key={s} aria-current={i === at ? 'step' : undefined} className="flex items-center gap-3 sm:block">
-                  <span className={'block size-3 shrink-0 rounded-full sm:h-1.5 sm:w-full ' + (i <= at ? 'bg-accent' : 'bg-line')} />
+                  <span className={'tracking-step block size-3 shrink-0 rounded-full sm:h-1.5 sm:w-full ' + (i <= at ? 'bg-accent ' : 'bg-line ') + (i === at ? 'tracking-current' : '')} />
                   <span className={'block text-sm sm:mt-2 ' + (i === at ? 'font-semibold' : 'text-muted')}>{label}</span>
                 </li>
               ))}
@@ -200,6 +246,7 @@ export function TrackPage({ number }: { number: string }) {
           <p className="text-muted">{o.paymentStatus === 'paid' ? 'Paid' : o.paymentStatus === 'refund_due' ? 'Refund due' : o.paymentStatus === 'refunded' ? 'Refunded' : o.status === 'CANCELLED' ? 'Not charged' : 'Payment due at the counter'}</p>
         </div>
       </div>
+      {o.paymentStatus === 'paid' && <Receipt order={o} cafe={catalog.settings.name} />}
       <div className="mt-4 flex flex-wrap gap-3">
         {['NEW', 'PENDING_PAYMENT'].includes(o.status) && <button type="button" className="btn-ghost" disabled={action.busy} onClick={() => confirm('Cancel this order?') && action.run(async () => { await api(`/orders/${number}/cancel`, { t }); reload(); })}>Cancel order</button>}
         <Link to="/menu" className="btn-ghost">Back to menu</Link>

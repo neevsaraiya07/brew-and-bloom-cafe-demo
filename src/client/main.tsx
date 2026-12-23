@@ -19,14 +19,17 @@ function Header({ count, onCart, fallback }: { count: number; onCart: () => void
 
 function HeaderBar({ theme, onTheme, count, onCart }: any) {
   const url = usePath();
-  const { catalog } = useStore();
+  const { catalog, user } = useStore();
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
       <div className="wrap flex h-16 items-center gap-2 sm:gap-6">
         <Brand />
         <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-sm font-medium sm:gap-2">
           {[['/menu', 'Menu'], ['/reserve', 'Reserve'], ['/account', 'Account']].map(([to, label]) => (
-            <Link key={to} to={to!} aria-current={url.pathname === to ? 'page' : undefined} className={'hidden rounded-full px-3 py-2 hover:bg-cream sm:block ' + (url.pathname === to ? 'bg-cream' : '')}>{label}</Link>
+            <Link key={to} to={to!} aria-current={url.pathname === to ? 'page' : undefined} className={'hidden rounded-full px-3 py-2 hover:bg-cream sm:flex sm:items-center sm:gap-2 ' + (url.pathname === to ? 'bg-cream' : '')}>
+              {to === '/account' && <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6" strokeLinecap="round"/></svg>}
+              {to === '/account' && user ? user.name.split(' ')[0] : label}
+            </Link>
           ))}
           {catalog.preview && <Link to="/staff" className="hidden rounded-full px-3 py-2 hover:bg-cream sm:block">Team demo</Link>}
           <button type="button" onClick={onTheme} className={'hanging-bulb ' + (theme === 'dark' ? 'bulb-down' : '')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} aria-pressed={theme === 'dark'} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
@@ -46,7 +49,7 @@ function HeaderBar({ theme, onTheme, count, onCart }: any) {
         </nav>
       </div>
       <nav aria-label="Mobile" className="flex justify-around border-t border-line text-sm font-medium sm:hidden">
-        {[['/', 'Home'], ['/menu', 'Menu'], ['/reserve', 'Reserve'], ['/account', 'Account']].map(([to, label]) => <Link key={to} to={to!} className={'px-3 py-2.5 ' + (url.pathname === to ? 'text-accent-ink font-semibold' : '')}>{label}</Link>)}
+        {[['/', 'Home'], ['/menu', 'Menu'], ['/reserve', 'Reserve'], ['/account', 'Account']].map(([to, label]) => <Link key={to} to={to!} className={'min-w-0 truncate px-3 py-2.5 ' + (url.pathname === to ? 'text-accent-ink font-semibold' : '')}>{to === '/account' && user ? user.name.split(' ')[0] : label}</Link>)}
       </nav>
     </header>
   );
@@ -90,6 +93,12 @@ function App() {
   const [drawer, setDrawer] = useState(false);
 
   useEffect(() => { if (me.data) setUser(me.data.user); else if (me.error) setUser(null); }, [me.data, me.error]);
+  useEffect(() => {
+    const table = Number(url.searchParams.get('table'));
+    if (table && catalog.data?.tables.some((t: any) => t.id === table)) {
+      try { sessionStorage.setItem('bb-dine-table', String(table)); } catch { /* storage unavailable */ }
+    }
+  }, [url.href, catalog.data]);
   // Account favourites win once signed in; guest picks are merged on sign-in.
   useEffect(() => {
     if (!user) return;
@@ -148,7 +157,8 @@ function App() {
     <Store.Provider value={store}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">Skip to content</a>
       <Header count={priceCart(catalog.data, cart).count} onCart={() => setDrawer(true)} fallback={catalog.data.settings.defaultTheme} />
-      <main id="main">{page}</main>
+      <main id="main" key={path} className="page-enter">{page}</main>
+      {cart.length > 0 && !['/cart', '/checkout'].includes(path) && <button type="button" className="mobile-cart btn-dark sm:hidden" onClick={() => setDrawer(true)}>View cart · {priceCart(catalog.data, cart).count}</button>}
       <Footer settings={catalog.data.settings} preview={catalog.data.preview} />
       {product !== null && <ProductModal id={product} onClose={() => setProduct(null)} />}
       {drawer && <CartDrawer onClose={() => setDrawer(false)} />}
