@@ -195,7 +195,10 @@ function Orders() {
             <ol className="space-y-1">{o.history.map((h: any, n: number) => <li key={n}>{h.status.replace('_', ' ').toLowerCase()} · {when(h.at)}{h.by ? ` · ${h.by}` : ''}</li>)}</ol>
             <ErrorNote>{action.error}</ErrorNote>
             <div className="flex flex-wrap justify-end gap-2 pt-2">
-              {flow[o.status] && <button type="button" className="btn-primary" disabled={action.busy} onClick={() => run(`/staff/orders/${o.number}/status`, { status: flow[o.status]![0] })}>{flow[o.status]![1]}</button>}
+              {flow[o.status] && <button type="button" className="btn-primary" disabled={action.busy} onClick={() => {
+                if (o.status === 'READY' && o.paymentStatus !== 'paid' && !confirm(`Confirm ${rupees(o.total)} was collected for ${o.number} before completing this order?`)) return;
+                run(`/staff/orders/${o.number}/status`, { status: flow[o.status]![0] });
+              }}>{flow[o.status]![1]}</button>}
               {!['COMPLETED', 'CANCELLED'].includes(o.status) && <Small onClick={() => confirm(`Cancel ${o.number}?`) && run(`/staff/orders/${o.number}/status`, { status: 'CANCELLED' })}>Cancel order</Small>}
               {o.paymentStatus === 'refund_due' && <Small onClick={() => confirm('Only do this after refunding in Razorpay. Mark as refunded?') && run(`/owner/orders/${o.number}/refunded`, {})}>Mark refunded</Small>}
               <Small onClick={() => setOpen(null)}>Close</Small>

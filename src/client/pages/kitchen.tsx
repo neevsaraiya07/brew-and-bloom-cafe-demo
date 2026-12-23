@@ -42,7 +42,10 @@ function Ticket({ order: o, now, prep, act, busy }: { order: any; now: number; p
       <p className="text-xs text-muted">{o.paymentStatus === 'paid' ? 'Paid' : 'Collect ' + rupees(o.total)}</p>
       {active && (
         <div className="mt-auto flex gap-2">
-          <button type="button" className="btn-primary min-h-14 flex-1 text-base" disabled={busy} onClick={() => act(o.number, to!)}>{label}</button>
+          <button type="button" className="btn-primary min-h-14 flex-1 text-base" disabled={busy} onClick={() => {
+            if (to === 'COMPLETED' && o.paymentStatus !== 'paid' && !confirm(`Confirm ${rupees(o.total)} was collected for ${o.number} before completing this order?`)) return;
+            act(o.number, to!);
+          }}>{label}</button>
           {['NEW', 'ACCEPTED'].includes(o.status) && <button type="button" className="btn-ghost min-h-14" disabled={busy} onClick={() => confirm(`Reject order ${o.number}? The customer will see it as cancelled.`) && act(o.number, 'CANCELLED')}>Reject</button>}
         </div>
       )}
